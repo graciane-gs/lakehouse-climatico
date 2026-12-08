@@ -169,6 +169,9 @@ Antes de executar o `MERGE` na camada Silver, o notebook `02_silver.ipynb` aplic
 * **Auditoria Gold vs. Silver:** O notebook `03_gold.ipynb` executa automaticamente uma consulta de reconciliação verificando se a soma de `dias_medidos` (Gold Mensal) e `total_dias` (Gold Extremos) corresponde exatamente aos `365` dias por cidade na Silver.
 * **Prevenção de Concorrência no `databricks.yml`:** As 5 tarefas de ingestão Bronze rodam em paralelo (tabelas e checkpoints independentes), enquanto as 5 tarefas da Silver são encadeadas sequencialmente (`depends_on`) para evitar `ConcurrentAppendException` durante escritas simultâneas na tabela Delta `clima.silver.medicoes_diarias`.
 
+### Evidência de Execução (Databricks Workflows)
+
+![Execução do Pipeline Climático](docs/execucao_job_databricks.png)
 ---
 
 ## 9. Licença, Limitações da IA e Autoria
