@@ -53,3 +53,23 @@ Camada Silver: clima.silver.medicoes_diarias (1.825 linhas · Grão: 1 cidade + 
 Camada Gold:
    ├── clima.gold.risco_climatico_mensal (60 linhas · Grão: cidade + mês)
    └── clima.gold.extremos_por_cidade (5 linhas · Grão: cidade)
+
+   ## 📄 Licença
+
+Distribuído sob a licença MIT. Consulte o repositório para mais detalhes.
+
+## 🤖 Onde a IA errou
+
+Durante o desenvolvimento deste projeto, a Inteligência Artificial (Gemini) foi utilizada como suporte (*pair programming*), mas exigiu revisão crítica e intervenções manuais em pontos específicos:
+
+* **Extensão dos Notebooks no `databricks.yml`:** Na primeira versão do Asset Bundle, os caminhos em `notebook_path` foram sugeridos sem extensão, enquanto o Databricks Workspace versiona notebooks no formato `.ipynb` (`./notebooks/bronze_ingestao.ipynb`), exigindo ajuste explícito para que o deploy reconhecesse os arquivos.
+* **Ordenação SQL na Camada Gold:** Na criação da tabela `clima.gold.extremos_por_cidade`, a IA sugeriu originalmente ordenar o resultado por `precipitacao_total_mm`, coluna que existia apenas na tabela mensal e não no `SELECT` da visão anual, sendo necessário corrigir para `ORDER BY maior_chuva_24h_mm DESC`.
+* **Privacidade de E-mail no Git (`GH007`) e Caminhos no Terminal:** Ao realizar o primeiro *push* pelo Databricks Git folder, o GitHub bloqueou a operação devido à proteção de e-mail privado configurada na conta, além de diferenças de diretório inicial entre o Terminal Web do Databricks e o PowerShell local, exigindo ajuste manual de diretório (`cd`) e configuração de privacidade no GitHub.
+
+## 👩🏽‍💻 Autora
+
+**Graciane Santana**  
+*Primeiro Projeto de Engenharia de Dados Pleno (Databricks & Unity Catalog)*
+
+🔗 **GitHub:** [@graciane-gs](https://github.com/graciane-gs)  
+💼 **LinkedIn:** [Conecte-se comigo](https://www.linkedin.com/in/graciane-santana)
