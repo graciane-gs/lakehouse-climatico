@@ -12,12 +12,13 @@ Pipeline de Engenharia de Dados End-to-End construído no **Databricks Free Edit
 - [6. Catálogo de Dados e Contratos (Unity Catalog)](#6-catálogo-de-dados-e-contratos-unity-catalog)
 - [7. Regras de Data Quality (Camada Silver)](#7-regras-de-data-quality-camada-silver)
 - [8. Idempotência, Reprodutibilidade e Orquestração](#8-idempotência-reprodutibilidade-e-orquestração)
+- [9. Licença, Limitações da IA e Autoria](#9-licença-limitações-da-ia-e-autoria)
 
 ---
 
 ## 1. Pergunta de Negócio e Escopo
 
-> **Pergunta central:** *Como se distribuem a frequência de ondas de calor ($\ge 32^\circ\text{C}$), eventos de chuva intensa ($\ge 30\text{ mm/dia}$) e os extremos climáticos anuais nas principais capitais logísticas do Brasil ao longo de 2025?*
+> **Pergunta central:** *Como se distribuem a frequência de ondas de calor (>= 32°C), eventos de chuva intensa (>= 30 mm/dia) e os extremos climáticos anuais nas principais capitais logísticas do Brasil ao longo de 2025?*
 
 * **Fonte de Dados:** [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) (reanálise ERA5, pública, sem necessidade de API Key).
 * **Recorte Temporal:** Ano completo de **2025** (`2025-01-01` a `2025-12-31`, 365 dias por cidade).
@@ -37,36 +38,155 @@ Pipeline de Engenharia de Dados End-to-End construído no **Databricks Free Edit
 
 Todos os ativos de armazenamento, metadados e checkpoints são governados pelo **Unity Catalog** sob o catálogo `clima`:
 
-```text
-API Open-Meteo (60 requisições HTTP: 5 cidades × 12 meses · backoff exponencial)
-   │
-   ▼  [notebooks/bronze_ingestao.ipynb]
-Volume Landing (/Volumes/clima/bronze/landing/historico/cidade=<uf>/ano=2025/mes=<mm>.json)
-   │  └─ Gravação byte a byte após validação de contagem de dias contra o calendário
-   ▼  Auto Loader (cloudFiles) + Checkpoints isolados por cidade
-Camada Bronze: clima.bronze.historico_<cidade>_raw (5 tabelas · 12 linhas cada)
-   │
-   ▼  [notebooks/02_silver.ipynb]
-Camada Silver: clima.silver.medicoes_diarias (1.825 linhas · Grão: 1 cidade + 1 dia)
-   │  └─ Explosão paralela (arrays_zip) + 3 regras de Data Quality + MERGE idempotente
-   ▼  [notebooks/03_gold.ipynb]
-Camada Gold:
-   ├── clima.gold.risco_climatico_mensal (60 linhas · Grão: cidade + mês)
-   └── clima.gold.extremos_por_cidade (5 linhas · Grão: cidade)
+    API Open-Meteo (60 requisições HTTP: 5 cidades × 12 meses · backoff exponencial)
+       │
+       ▼  [notebooks/bronze_ingestao.ipynb]
+    Volume Landing (/Volumes/clima/bronze/landing/historico/cidade=<uf>/ano=2025/mes=<mm>.json)
+       │  └─ Gravação byte a byte após validação de contagem de dias contra o calendário
+       ▼  Auto Loader (cloudFiles) + Checkpoints isolados por cidade
+    Camada Bronze: clima.bronze.historico_<cidade>_raw (5 tabelas · 12 linhas cada)
+       │
+       ▼  [notebooks/02_silver.ipynb]
+    Camada Silver: clima.silver.medicoes_diarias (1.825 linhas · Grão: 1 cidade + 1 dia)
+       │  └─ Explosão paralela (arrays_zip) + 3 regras de Data Quality + MERGE idempotente
+       ▼  [notebooks/03_gold.ipynb]
+    Camada Gold:
+       ├── clima.gold.risco_climatico_mensal (60 linhas · Grão: cidade + mês)
+       └── clima.gold.extremos_por_cidade (5 linhas · Grão: cidade)
 
-   ## 📄 Licença
+---
+
+## 3. Pré-requisitos e Início Rápido
+
+* **Ambiente:** Workspace **Databricks Free Edition** (computação *Serverless*) com **Unity Catalog** habilitado.
+* **Integração Git:** Repositório conectado via *Git folder* no Workspace do Databricks.
+
+### Passo a passo para reproduzir do zero
+
+1. **Clonar o repositório no Databricks:**
+   No Workspace, crie um *Git folder* apontando para: `https://github.com/graciane-gs/lakehouse-climatico`
+
+2. **Criar a estrutura base no Unity Catalog (SQL Editor):**
+
+       CREATE CATALOG IF NOT EXISTS clima;
+       CREATE SCHEMA IF NOT EXISTS clima.bronze;
+       CREATE SCHEMA IF NOT EXISTS clima.silver;
+       CREATE SCHEMA IF NOT EXISTS clima.gold;
+
+       CREATE VOLUME IF NOT EXISTS clima.bronze.landing;
+       CREATE VOLUME IF NOT EXISTS clima.bronze.checkpoints;
+
+3. **Realizar o Deploy e executar o pipeline via Databricks Asset Bundles (Terminal Web):**
+
+       cd /Workspace/Users/<seu-usuario>/lakehouse-climatico
+       databricks bundle validate
+       databricks bundle deploy -t dev
+       databricks bundle run pipeline_climatico -t dev --params extrair=sim
+
+---
+
+## 4. Estrutura do Repositório
+
+    lakehouse-climatico/
+    ├── databricks.yml                  # Definição declarativa do Asset Bundle e DAG do Job (11 tasks)
+    ├── README.md                       # Documentação arquitetural e operacional do projeto
+    └── notebooks/
+        ├── bronze_ingestao.ipynb       # Extração da API Open-Meteo (com retry/backoff) + Auto Loader
+        ├── 02_silver.ipynb             # Normalização (arrays_zip), contrato de schema, 3 regras de DQ e MERGE
+        └── 03_gold.ipynb               # Agregações analíticas (SQL) e auditoria de integridade Gold vs. Silver
+
+---
+
+## 5. Parametrização e Execução via CLI
+
+Os notebooks e o Job `pipeline_climatico` são orientados por parâmetros (*widgets*), permitindo reprocessar fatias isoladas sem rebaixar dados da API:
+
+| Parâmetro | Valores Aceitos | Padrão | Descrição |
+| :--- | :--- | :---: | :--- |
+| `cidade` | `sp`, `rj`, `cwb`, `mao`, `rec` | `sp` | Define a capital processada e isola caminhos de landing, checkpoint e tabela Bronze |
+| `ano` | Ano numérico (ex.: `2025`) | `2025` | Ano de referência para consulta na API histórica e particionamento na landing |
+| `extrair` | `sim`, `nao` | `nao` (Job) | Se `sim`, consulta a API Open-Meteo; se `nao`, reprocessa apenas os JSONs já salvos no Volume |
+
+### Exemplos de execução via Databricks CLI
+
+    # Reprocessar todo o pipeline (Bronze -> Silver -> Gold) lendo apenas arquivos já salvos na landing
+    databricks bundle run pipeline_climatico -t dev --params extrair=nao
+
+    # Executar ingestão completa buscando novamente os dados da API Open-Meteo
+    databricks bundle run pipeline_climatico -t dev --params extrair=sim
+
+---
+
+## 6. Catálogo de Dados e Contratos (Unity Catalog)
+
+### Camada Bronze (`clima.bronze.historico_<cidade>_raw`)
+* **Formato:** Delta Lake gerenciado (5 tabelas isoladas por cidade).
+* **Grão:** 1 linha por arquivo mensal JSON (`12` linhas por tabela).
+* **Metadados de Auditoria:** `cidade`, `cidade_nome`, `_ingested_at` (timestamp de carga) e `_source_file` (`_metadata.file_path`).
+
+### Camada Silver (`clima.silver.medicoes_diarias`)
+* **Formato:** Delta Lake com **Change Data Feed** (`delta.enableChangeDataFeed = true`) e `COMMENT` em todas as colunas.
+* **Grão e Chave Primária:** 1 linha por `(cidade, data)` (`PRIMARY KEY (cidade, data)`).
+
+| Coluna | Tipo | Descrição |
+| :--- | :---: | :--- |
+| `cidade` | `STRING` | Sigla da capital (`sp`, `rj`, `cwb`, `mao`, `rec`) — **PK** |
+| `cidade_nome` | `STRING` | Nome completo da capital |
+| `data` | `DATE` | Data da medição diária no fuso `America/Sao_Paulo` — **PK** |
+| `temp_max_c` | `DOUBLE` | Temperatura máxima diária registrada a 2 metros (°C) |
+| `temp_min_c` | `DOUBLE` | Temperatura mínima diária registrada a 2 metros (°C) |
+| `amplitude_termica_c` | `DOUBLE` | Diferença diária calculada (`temp_max_c - temp_min_c`) (°C) |
+| `precipitacao_mm` | `DOUBLE` | Precipitação total acumulada no dia (mm) |
+| `vento_max_kmh` | `DOUBLE` | Velocidade máxima da rajada de vento a 10 metros (km/h) |
+| `dq_status` | `STRING` | Indicador de qualidade do registro (`OK` ou `ALERTA_AMPLITUDE`) |
+| `hash_metricas` | `STRING` | Hash `SHA-256` das métricas climáticas para detecção de alterações no `MERGE` |
+| `atualizado_em` | `TIMESTAMP` | Timestamp da última inserção ou atualização na camada Silver |
+
+### Camada Gold
+1. **`clima.gold.risco_climatico_mensal` (60 linhas — Grão: `cidade` + `mes`):**
+   Consolida `dias_medidos`, `temp_max_media_c`, `temp_max_absoluta_c`, `precipitacao_total_mm`, `dias_calor_extremo` (>= 32°C) e `dias_chuva_intensa` (>= 30 mm).
+2. **`clima.gold.extremos_por_cidade` (5 linhas — Grão: `cidade`):**
+   Consolida `total_dias`, `recorde_calor_c`, `recorde_frio_c`, `maior_amplitude_dia_c`, `maior_chuva_24h_mm`, `rajada_vento_max_kmh` e `pct_dias_secos`.
+
+---
+
+## 7. Regras de Data Quality (Camada Silver)
+
+Antes de executar o `MERGE` na camada Silver, o notebook `02_silver.ipynb` aplica e contabiliza três regras explícitas baseadas no domínio físico dos dados:
+
+| Regra | Expressão Validada | Ação em Caso de Violação | Justificativa Técnica |
+| :--- | :--- | :--- | :--- |
+| **1. Integridade de Chave** | `cidade IS NOT NULL AND data IS NOT NULL` | **Falhar o Job** (`assert`) | Impede corrupção de chave primária ou registros órfãos na tabela consolidada |
+| **2. Coerência Térmica** | `temp_max_c >= temp_min_c` | **Marcar flag** (`dq_status = 'ALERTA_AMPLITUDE'`) | Preserva o dado para rastreabilidade e auditoria sem descartar a série histórica |
+| **3. Plausibilidade Pluviométrica** | `0 <= precipitacao_mm <= 500` | **Filtrar registro inválido** antes do `MERGE` | Descarta anomalias de sensor fisicamente impossíveis (mm/dia) que distorceriam médias e somas na Gold |
+
+---
+
+## 8. Idempotência, Reprodutibilidade e Orquestração
+
+* **Idempotência na Bronze:** O *Auto Loader* (`cloudFiles`) mantém diretórios de *checkpoint* e *_schema* isolados por cidade (`/Volumes/clima/bronze/checkpoints/historico_<cidade>`). Reexecuções sem novos arquivos resultam em **`0` linhas inseridas**.
+* **Idempotência na Silver (`MERGE` com Hash):** Como a API histórica não disponibiliza um timestamp individual de revisão por dia, o pipeline calcula um `hash_metricas` (`SHA-256`) concatenando temperatura máxima, mínima, precipitação e vento. O comando `MERGE INTO` executa `UPDATE` apenas quando `s.hash_metricas <> t.hash_metricas`, garantindo **`0` linhas inseridas e `0` atualizadas** em reexecuções idênticas.
+* **Auditoria Gold vs. Silver:** O notebook `03_gold.ipynb` executa automaticamente uma consulta de reconciliação verificando se a soma de `dias_medidos` (Gold Mensal) e `total_dias` (Gold Extremos) corresponde exatamente aos `365` dias por cidade na Silver.
+* **Prevenção de Concorrência no `databricks.yml`:** As 5 tarefas de ingestão Bronze rodam em paralelo (tabelas e checkpoints independentes), enquanto as 5 tarefas da Silver são encadeadas sequencialmente (`depends_on`) para evitar `ConcurrentAppendException` durante escritas simultâneas na tabela Delta `clima.silver.medicoes_diarias`.
+
+---
+
+## 9. Licença, Limitações da IA e Autoria
+
+### 📄 Licença
 
 Distribuído sob a licença MIT. Consulte o repositório para mais detalhes.
 
-## 🤖 Onde a IA errou
+### 🤖 Onde a IA errou
 
 Durante o desenvolvimento deste projeto, a Inteligência Artificial (Gemini) foi utilizada como suporte (*pair programming*), mas exigiu revisão crítica e intervenções manuais em pontos específicos:
 
 * **Extensão dos Notebooks no `databricks.yml`:** Na primeira versão do Asset Bundle, os caminhos em `notebook_path` foram sugeridos sem extensão, enquanto o Databricks Workspace versiona notebooks no formato `.ipynb` (`./notebooks/bronze_ingestao.ipynb`), exigindo ajuste explícito para que o deploy reconhecesse os arquivos.
 * **Ordenação SQL na Camada Gold:** Na criação da tabela `clima.gold.extremos_por_cidade`, a IA sugeriu originalmente ordenar o resultado por `precipitacao_total_mm`, coluna que existia apenas na tabela mensal e não no `SELECT` da visão anual, sendo necessário corrigir para `ORDER BY maior_chuva_24h_mm DESC`.
 * **Privacidade de E-mail no Git (`GH007`) e Caminhos no Terminal:** Ao realizar o primeiro *push* pelo Databricks Git folder, o GitHub bloqueou a operação devido à proteção de e-mail privado configurada na conta, além de diferenças de diretório inicial entre o Terminal Web do Databricks e o PowerShell local, exigindo ajuste manual de diretório (`cd`) e configuração de privacidade no GitHub.
+* **Formatação de Blocos Aninhados no Markdown:** Na geração inicial do `README.md`, blocos de código internos quebraram o fechamento do Markdown e desformataram a visualização no GitHub, exigindo ajuste para recuo padrão de 4 espaços.
 
-## 👩🏽‍💻 Autora
+### 👩🏽‍💻 Autora
 
 **Graciane Santana**  
 *Primeiro Projeto de Engenharia de Dados Pleno (Databricks & Unity Catalog)*
