@@ -87,8 +87,6 @@ Todos os ativos de armazenamento, metadados e checkpoints são governados pelo *
 
 ## 4. Estrutura do Repositório
 
-   ## 4. Estrutura do Repositório
-
 ```text
 lakehouse-climatico/
 ├── LICENSE                           # Licença MIT
