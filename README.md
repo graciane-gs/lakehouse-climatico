@@ -87,13 +87,22 @@ Todos os ativos de armazenamento, metadados e checkpoints são governados pelo *
 
 ## 4. Estrutura do Repositório
 
-    lakehouse-climatico/
+   lakehouse-climatico/
+    ├── LICENSE                         # Licença MIT
     ├── databricks.yml                  # Definição declarativa do Asset Bundle e DAG do Job (11 tasks)
     ├── README.md                       # Documentação arquitetural e operacional do projeto
-    └── notebooks/
-        ├── bronze_ingestao.ipynb       # Extração da API Open-Meteo (com retry/backoff) + Auto Loader
-        ├── 02_silver.ipynb             # Normalização (arrays_zip), contrato de schema, 3 regras de DQ e MERGE
-        └── 03_gold.ipynb               # Agregações analíticas (SQL) e auditoria de integridade Gold vs. Silver
+    ├── docs/
+    │   └── execucao_job_databricks.png # Evidência visual da execução bem-sucedida das 11 tasks
+    ├── notebooks/
+    │   ├── bronze_ingestao.ipynb       # Extração da API Open-Meteo (com retry/backoff) + Auto Loader
+    │   ├── 02_silver.ipynb             # Normalização (arrays_zip), contrato de schema, 3 regras de DQ e MERGE
+    │   └── 03_gold.ipynb               # Agregações analíticas (SQL) e auditoria de integridade Gold vs. Silver
+    ├── sql/
+    │   ├── 01_risco_climatico_mensal.sql # DDL/DML da tabela Gold mensal
+    │   ├── 02_extremos_por_cidade.sql    # DDL/DML da tabela Gold de recordes anuais
+    │   └── 03_analises_negocio.sql       # Queries analíticas de negócio (Window Functions e auditoria)
+    └── tests/
+        └── test_qualidade_dados.py     # Testes unitários das regras de Data Quality e hash SHA-256
 
 ---
 
