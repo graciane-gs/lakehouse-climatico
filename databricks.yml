@@ -1,0 +1,93 @@
+bundle:
+  name: lakehouse-climatico
+
+resources:
+  jobs:
+    pipeline_climatico:
+      name: pipeline_climatico
+      max_concurrent_runs: 1
+      parameters:
+        - name: ano
+          default: "2025"
+        - name: extrair
+          default: "nao"
+      tasks:
+        # 1. Camada Bronze: as 5 cidades rodam em paralelo (tabelas e checkpoints isolados)
+        - task_key: bronze_sp
+          notebook_task:
+            notebook_path: ./notebooks/bronze_ingestao.ipynb
+            base_parameters:
+              cidade: sp
+        - task_key: bronze_rj
+          notebook_task:
+            notebook_path: ./notebooks/bronze_ingestao.ipynb
+            base_parameters:
+              cidade: rj
+        - task_key: bronze_cwb
+          notebook_task:
+            notebook_path: ./notebooks/bronze_ingestao.ipynb
+            base_parameters:
+              cidade: cwb
+        - task_key: bronze_mao
+          notebook_task:
+            notebook_path: ./notebooks/bronze_ingestao.ipynb
+            base_parameters:
+              cidade: mao
+        - task_key: bronze_rec
+          notebook_task:
+            notebook_path: ./notebooks/bronze_ingestao.ipynb
+            base_parameters:
+              cidade: rec
+
+        # 2. Camada Silver: encadeadas uma após a outra para evitar ConcurrentAppendException no MERGE
+        - task_key: silver_sp
+          depends_on:
+            - task_key: bronze_sp
+          notebook_task:
+            notebook_path: ./notebooks/02_silver.ipynb
+            base_parameters:
+              cidade: sp
+        - task_key: silver_rj
+          depends_on:
+            - task_key: bronze_rj
+            - task_key: silver_sp
+          notebook_task:
+            notebook_path: ./notebooks/02_silver.ipynb
+            base_parameters:
+              cidade: rj
+        - task_key: silver_cwb
+          depends_on:
+            - task_key: bronze_cwb
+            - task_key: silver_rj
+          notebook_task:
+            notebook_path: ./notebooks/02_silver.ipynb
+            base_parameters:
+              cidade: cwb
+        - task_key: silver_mao
+          depends_on:
+            - task_key: bronze_mao
+            - task_key: silver_cwb
+          notebook_task:
+            notebook_path: ./notebooks/02_silver.ipynb
+            base_parameters:
+              cidade: mao
+        - task_key: silver_rec
+          depends_on:
+            - task_key: bronze_rec
+            - task_key: silver_mao
+          notebook_task:
+            notebook_path: ./notebooks/02_silver.ipynb
+            base_parameters:
+              cidade: rec
+
+        # 3. Camada Gold: consolida as tabelas analíticas após todas as cidades entrarem na Silver
+        - task_key: gold
+          depends_on:
+            - task_key: silver_rec
+          notebook_task:
+            notebook_path: ./notebooks/03_gold.ipynb
+
+targets:
+  dev:
+    mode: development
+    default: true
