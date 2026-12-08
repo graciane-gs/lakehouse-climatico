@@ -93,7 +93,8 @@ lakehouse-climatico/
 ├── databricks.yml                    # Definição declarativa do Asset Bundle e DAG do Job (11 tasks)
 ├── README.md                         # Documentação arquitetural e operacional do projeto
 ├── docs/
-│   └── execucao_job_databricks.png   # Evidência visual da execução bem-sucedida das 11 tasks
+│   ├── execucao_job_databricks.png   # Evidência visual da execução bem-sucedida das 11 tasks
+│   └── dashboard_climatico.png       # Evidência visual do AI/BI Dashboard publicado
 ├── notebooks/
 │   ├── bronze_ingestao.ipynb         # Extração da API Open-Meteo (com retry/backoff) + Auto Loader
 │   ├── 02_silver.ipynb               # Normalização (arrays_zip), contrato de schema, 3 regras de DQ e MERGE
@@ -181,6 +182,10 @@ Antes de executar o `MERGE` na camada Silver, o notebook `02_silver.ipynb` aplic
 ### Evidência de Execução (Databricks Workflows)
 
 ![Execução do Pipeline Climático](docs/execucao_job_databricks.png)
+
+### Dashboard Analítico (Databricks AI/BI)
+
+![Dashboard Climático](docs/dashboard_climatico.png)
 ---
 
 ## 9. Licença, Limitações da IA e Autoria
