@@ -89,9 +89,15 @@ Todos os ativos de armazenamento, metadados e checkpoints são governados pelo *
 
 ```text
 lakehouse-climatico/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                    # Pipeline de CI (GitHub Actions) com testes automatizados
 ├── LICENSE                           # Licença MIT
-├── databricks.yml                    # Definição declarativa do Asset Bundle e DAG do Job (11 tasks)
+├── Makefile                          # Atalhos operacionais de CLI (bundle, app e testes)
 ├── README.md                         # Documentação arquitetural e operacional do projeto
+├── app.py                            # Aplicação web interativa (Streamlit) consumindo métricas Gold
+├── databricks.yml                    # Definição declarativa do Asset Bundle e DAG do Job (11 tasks)
+├── requirements.txt                  # Dependências Python da camada de visualização (Streamlit)
 ├── docs/
 │   ├── execucao_job_databricks.png   # Evidência visual da execução bem-sucedida das 11 tasks
 │   └── dashboard_climatico.png       # Evidência visual do AI/BI Dashboard publicado
