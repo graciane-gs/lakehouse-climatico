@@ -186,6 +186,12 @@ Antes de executar o `MERGE` na camada Silver, o notebook `02_silver.ipynb` aplic
 ### Dashboard Analítico (Databricks AI/BI)
 
 ![Dashboard Climático](docs/dashboard_climatico.png)
+
+### Principais Insights de Negócio (Camada Gold — 2025)
+
+* **Pico térmico:** Rio de Janeiro registrou a maior máxima absoluta ($39,4^\circ\text{C}$) e concentrou o maior volume de dias de calor extremo ($\ge 32^\circ\text{C}$) entre janeiro e fevereiro.
+* **Sazonalidade pluviométrica:** Recife apresentou o maior evento extremo de chuva em 24h ($63,2\text{ mm}$) e o menor percentual de dias secos ($2,5\%$), enquanto Manaus concentrou os maiores acumulados mensais de precipitação no último trimestre.
+* **Estabilidade logística:** Curitiba apresentou a menor temperatura mínima ($0,5^\circ\text{C}$) e nenhum episódio de calor extremo ao longo de 2025.
 ---
 
 ## 9. Licença, Limitações da IA e Autoria
