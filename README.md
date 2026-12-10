@@ -232,7 +232,8 @@ Antes de executar o `MERGE` na camada Silver, o notebook `02_silver.ipynb` aplic
 * **Estabilidade logística:** Curitiba apresentou a menor temperatura mínima ($0,5^\circ\text{C}$) e nenhum episódio de calor extremo ao longo de 2025.
 
 ---
-## Matriz de Atendimento aos Requisitos Técnicos
+
+### Rastreabilidade Técnica e Evidências de Entrega
 
 | Requisito Técnico | Implementação no Projeto (`lakehouse-climatico`) | Evidência / Artefato | Status |
 | :--- | :--- | :--- | :---: |
@@ -243,7 +244,6 @@ Antes de executar o `MERGE` na camada Silver, o notebook `02_silver.ipynb` aplic
 | **5. Modelagem Analítica & Auditoria (Camada Gold)** | Criação de **2 tabelas Gold** documentadas com `COMMENT` respondendo diretamente às perguntas de negócio sobre risco mensal e extremos anuais, acompanhadas de queries de reconciliação contra a Silver. | `notebooks/03_gold.ipynb`, `clima.gold.risco_climatico_mensal` (60 linhas) e `clima.gold.extremos_por_cidade` (5 linhas) | ✅ |
 | **6. Orquestração & Infrastructure as Code** | Pipeline orquestrado declarativamente via **Databricks Asset Bundles** (11 tasks encadeadas por cidade até Silver e Gold), validado e executado com sucesso no Databricks Workflows. | `databricks.yml` e execução verde no Databricks Workflows | ✅ |
 | **7. Qualidade de Código, CI/CD & Visualização** | Automação de linting (**Ruff** / PEP 8) e testes unitários de Data Quality (**Pytest**) no **GitHub Actions**, além de dashboard interativo em produção no **Streamlit Cloud** e documentação técnica com diagrama **Mermaid**. | `.github/workflows/ci.yml`, `tests/test_qualidade_dados.py`, `app.py` (`lakehouse-climatico.streamlit.app`) e `README.md` | ✅ |
-
 ---
 
 ## 9. Licença, Limitações da IA e Autoria
