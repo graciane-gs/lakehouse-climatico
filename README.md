@@ -49,22 +49,14 @@ Pipeline de Engenharia de Dados End-to-End construído no **Databricks Free Edit
 
 Todos os ativos de armazenamento, metadados e checkpoints são governados pelo **Unity Catalog** sob o catálogo `clima`:
 
-    API Open-Meteo (60 requisições HTTP: 5 cidades × 12 meses · backoff exponencial)
-       │
-       ▼  [notebooks/bronze_ingestao.ipynb]
-    Volume Landing (/Volumes/clima/bronze/landing/historico/cidade=<uf>/ano=2025/mes=<mm>.json)
-       │  └─ Gravação byte a byte após validação de contagem de dias contra o calendário
-       ▼  Auto Loader (cloudFiles) + Checkpoints isolados por cidade
-    Camada Bronze: clima.bronze.historico_<cidade>_raw (5 tabelas · 12 linhas cada)
-       │
-       ▼  [notebooks/02_silver.ipynb]
-    Camada Silver: clima.silver.medicoes_diarias (1.825 linhas · Grão: 1 cidade + 1 dia)
-       │  └─ Explosão paralela (arrays_zip) + 3 regras de Data Quality + MERGE idempotente
-       ▼  [notebooks/03_gold.ipynb]
-    Camada Gold:
-       ├── clima.gold.risco_climatico_mensal (60 linhas · Grão: cidade + mês)
-       └── clima.gold.extremos_por_cidade (5 linhas · Grão: cidade)
-
+```mermaid
+flowchart TD
+    A["🌐 API Open-Meteo<br/>(60 reqs HTTP: 5 cidades × 12 meses · backoff)"] -->|notebooks/bronze_ingestao.ipynb| B[("📂 Volume Landing<br/>/Volumes/clima/bronze/landing/...")]
+    B -->|Auto Loader cloudFiles + Checkpoints| C[("🥉 Camada Bronze<br/>clima.bronze.historico_&lt;cidade&gt;_raw (5 tabelas)")]
+    C -->|notebooks/02_silver.ipynb<br/>arrays_zip + 3 regras DQ + MERGE| D[("🥈 Camada Silver<br/>clima.silver.medicoes_diarias (1.825 linhas)")]
+    D -->|notebooks/03_gold.ipynb| E[("🥇 Camada Gold<br/>risco_climatico_mensal (60) · extremos_por_cidade (5)")]
+    E --> F["📊 Databricks AI/BI Dashboard"]
+    E --> G["🚀 Streamlit Cloud (app.py)"]
 ---
 
 ## 3. Pré-requisitos e Início Rápido
