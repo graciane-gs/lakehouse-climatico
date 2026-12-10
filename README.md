@@ -230,6 +230,20 @@ Antes de executar o `MERGE` na camada Silver, o notebook `02_silver.ipynb` aplic
 * **Pico térmico:** Rio de Janeiro registrou a maior máxima absoluta ($39,4^\circ\text{C}$) e concentrou o maior volume de dias de calor extremo ($\ge 32^\circ\text{C}$) entre janeiro e fevereiro.
 * **Sazonalidade pluviométrica:** Recife apresentou o maior evento extremo de chuva em 24h ($63,2\text{ mm}$) e o menor percentual de dias secos ($2,5\%$), enquanto Manaus concentrou os maiores acumulados mensais de precipitação no último trimestre.
 * **Estabilidade logística:** Curitiba apresentou a menor temperatura mínima ($0,5^\circ\text{C}$) e nenhum episódio de calor extremo ao longo de 2025.
+
+---
+## Matriz de Atendimento aos Requisitos Técnicos
+
+| Requisito Técnico | Implementação no Projeto (`lakehouse-climatico`) | Evidência / Artefato | Status |
+| :--- | :--- | :--- | :---: |
+| **1. Fonte de Dados & Pergunta de Negócio** | Extração histórica de variáveis climáticas (2025) via API pública **Open-Meteo (ERA5)** para análise de risco e extremos climáticos em 5 capitais logísticas brasileiras (Curitiba, Manaus, Recife, Rio de Janeiro e São Paulo), fatiada por cidade/mês (60 requisições com *backoff*) e chave única por `(cidade, data)`. | `notebooks/bronze_ingestao.ipynb` e Seção 1 do `README.md` | ✅ |
+| **2. Governança & Unity Catalog** | Organização completa sob o catálogo `clima` no **Unity Catalog**, isolando schemas (`bronze`, `silver`, `gold`), volumes de *landing* (`/Volumes/clima/bronze/landing/...`) e checkpoints dedicados por cidade, com repositório público conectado via Git folder. | Unity Catalog (`clima.*`) e GitHub (`graciane-gs/lakehouse-climatico`) | ✅ |
+| **3. Ingestão Parametrizada (Camada Bronze)** | Notebook parametrizado com ingestão incremental via **Auto Loader (`cloudFiles`)**, checkpoints isolados por fatia e validação de idempotência (0 linhas novas adicionadas em reprocessamento). | `notebooks/bronze_ingestao.ipynb` e tabelas `clima.bronze.historico_<cidade>_raw` (5 tabelas) | ✅ |
+| **4. Tratamento, Data Quality & Idempotência (Camada Silver)** | Tipagem explícita, desaninhamento (`arrays_zip`), aplicação e contabilização de **3 regras de Data Quality** (coerência térmica, plausibilidade pluviométrica e integridade de chaves) e carga via **`MERGE` idempotente** (0 linhas alteradas na 2ª execução). | `notebooks/02_silver.ipynb` e tabela `clima.silver.medicoes_diarias` (1.825 registros diários) | ✅ |
+| **5. Modelagem Analítica & Auditoria (Camada Gold)** | Criação de **2 tabelas Gold** documentadas com `COMMENT` respondendo diretamente às perguntas de negócio sobre risco mensal e extremos anuais, acompanhadas de queries de reconciliação contra a Silver. | `notebooks/03_gold.ipynb`, `clima.gold.risco_climatico_mensal` (60 linhas) e `clima.gold.extremos_por_cidade` (5 linhas) | ✅ |
+| **6. Orquestração & Infrastructure as Code** | Pipeline orquestrado declarativamente via **Databricks Asset Bundles** (11 tasks encadeadas por cidade até Silver e Gold), validado e executado com sucesso no Databricks Workflows. | `databricks.yml` e execução verde no Databricks Workflows | ✅ |
+| **7. Qualidade de Código, CI/CD & Visualização** | Automação de linting (**Ruff** / PEP 8) e testes unitários de Data Quality (**Pytest**) no **GitHub Actions**, além de dashboard interativo em produção no **Streamlit Cloud** e documentação técnica com diagrama **Mermaid**. | `.github/workflows/ci.yml`, `tests/test_qualidade_dados.py`, `app.py` (`lakehouse-climatico.streamlit.app`) e `README.md` | ✅ |
+
 ---
 
 ## 9. Licença, Limitações da IA e Autoria
