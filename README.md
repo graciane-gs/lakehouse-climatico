@@ -2,6 +2,17 @@
 
 Pipeline de Engenharia de Dados End-to-End construído no **Databricks Free Edition** com **Delta Lake**, **Unity Catalog**, **Auto Loader**, **MERGE idempotente**, **Data Quality** e **Databricks Asset Bundles (DAB)**. Consome dados meteorológicos históricos reais da API pública **Open-Meteo (modelo ERA5)** para monitorar extremos térmicos e pluviométricos nas cinco principais capitais logísticas do Brasil ao longo de 2025.
 
+🚀 **Dashboard Interativo em Produção:** [Acessar Lakehouse Climático](https://lakehouse-climatico.streamlit.app)
+
+## 🛠️ Tecnologias Utilizadas
+
+* **Plataforma & Governança:** Databricks (Serverless) e Unity Catalog (Delta Lake)
+* **Linguagens:** Python (PySpark) e SQL
+* **Ingestão & Orquestração:** Auto Loader (`cloudFiles`) e Databricks Asset Bundles (DAG de 11 tasks)
+* **Visualização / Frontend:** Streamlit, Plotly e Databricks AI/BI Dashboard
+* **Qualidade & CI/CD:** Pytest e GitHub Actions
+* **Versionamento:** Git e GitHub
+
 ## Sumário
 
 - [1. Pergunta de Negócio e Escopo](#1-pergunta-de-negócio-e-escopo)
