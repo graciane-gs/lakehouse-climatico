@@ -57,6 +57,7 @@ flowchart TD
     D -->|notebooks/03_gold.ipynb| E[("🥇 Camada Gold<br/>risco_climatico_mensal (60) · extremos_por_cidade (5)")]
     E --> F["📊 Databricks AI/BI Dashboard"]
     E --> G["🚀 Streamlit Cloud (app.py)"]
+```
 ---
 
 ## 3. Pré-requisitos e Início Rápido
