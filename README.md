@@ -58,32 +58,60 @@ Todos os ativos de armazenamento, metadados e checkpoints são governados pelo *
 
 ## 3. Pré-requisitos e Início Rápido
 
+### Pré-requisitos
+
 * **Ambiente:** Workspace **Databricks Free Edition** (computação *Serverless*) com **Unity Catalog** habilitado.
-* **Integração Git:** Repositório conectado via *Git folder* no Workspace do Databricks.
+* **Ferramentas Locais:** **Git**, **Python 3.11+** e **Databricks CLI** (`>= 0.220.0`) autenticada (`databricks configure` ou `databricks auth login`).
 
 ### Passo a passo para reproduzir do zero
 
-1. **Clonar o repositório no Databricks:**
-   No Workspace, crie um *Git folder* apontando para: `https://github.com/graciane-gs/lakehouse-climatico`
+**1. Clonar o repositório localmente (via HTTPS):**
 
-2. **Criar a estrutura base no Unity Catalog (SQL Editor):**
+```bash
+git clone (https://github.com/graciane-gs/lakehouse-climatico.git)
+cd lakehouse-climatico
+```
 
-       CREATE CATALOG IF NOT EXISTS clima;
-       CREATE SCHEMA IF NOT EXISTS clima.bronze;
-       CREATE SCHEMA IF NOT EXISTS clima.silver;
-       CREATE SCHEMA IF NOT EXISTS clima.gold;
+**2. Criar a estrutura base no Unity Catalog (SQL Editor):**
 
-       CREATE VOLUME IF NOT EXISTS clima.bronze.landing;
-       CREATE VOLUME IF NOT EXISTS clima.bronze.checkpoints;
+```sql
+CREATE CATALOG IF NOT EXISTS clima;
+CREATE SCHEMA IF NOT EXISTS clima.bronze;
+CREATE SCHEMA IF NOT EXISTS clima.silver;
+CREATE SCHEMA IF NOT EXISTS clima.gold;
 
-3. **Realizar o Deploy e executar o pipeline via Databricks Asset Bundles (Terminal Web):**
+CREATE VOLUME IF NOT EXISTS clima.bronze.landing;
+CREATE VOLUME IF NOT EXISTS clima.bronze.checkpoints;
+```
 
-       cd /Workspace/Users/<seu-usuario>/lakehouse-climatico
-       databricks bundle validate
-       databricks bundle deploy -t dev
-       databricks bundle run pipeline_climatico -t dev --params extrair=sim
+**3. Validar, implantar e executar o pipeline (Databricks Asset Bundles):**
 
----
+*(Os comandos abaixo utilizam o perfil padrão configurado na sua Databricks CLI; caso utilize um perfil nomeado no seu `~/.databrickscfg`, adicione `-p <SEU_PERFIL>` ao final dos comandos)*:
+
+```bash
+databricks bundle validate
+databricks bundle deploy
+databricks bundle run pipeline_climatico
+```
+
+*(Opcional — teste de idempotência sem nova extração HTTP)*:
+```bash
+databricks bundle run pipeline_climatico --params extrair=nao
+```
+
+**4. Executar testes unitários e o Dashboard Localmente (Opcional):**
+
+```bash
+python -m venv .venv
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+
+pip install -r requirements.txt pytest
+pytest -v
+streamlit run app.py
+```
 
 ## 4. Estrutura do Repositório
 
