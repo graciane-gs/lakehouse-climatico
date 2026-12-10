@@ -15,7 +15,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Instalar pytest e rodar testes de Data Quality
+      - name: Instalar dependências de qualidade e testes
         run: |
-          pip install pytest
+          pip install pytest ruff
+      - name: Verificar lint e padrões PEP 8 (Ruff)
+        run: |
+          ruff check app.py tests/ --ignore E501
+      - name: Rodar testes unitários de Data Quality
+        run: |
           pytest -v
